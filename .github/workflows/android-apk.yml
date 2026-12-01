@@ -60,6 +60,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-buildozer-
 
+      
       - name: Build debug APK
         shell: bash
         env:
@@ -74,13 +75,55 @@ jobs:
 
           cd "$PROJECT_DIR"
 
-          # Automatically accept the Android SDK license for CI builds.
           if grep -Eq '^[[:space:]]*#?[[:space:]]*android.accept_sdk_license[[:space:]]*=' buildozer.spec; then
             sed -i -E 's/^[[:space:]]*#?[[:space:]]*android.accept_sdk_license[[:space:]]*=.*/android.accept_sdk_license = True/' buildozer.spec
           else
             printf '\nandroid.accept_sdk_license = True\n' >> buildozer.spec
           fi
 
+          # First run initializes Buildozer's Android SDK.
+          set +e
+          buildozer -v android debug
+          FIRST_STATUS=$?
+          set -e
+
+          # Locate Android SDK manager.
+          SDK_ROOT="$HOME/.buildozer/android/platform/android-sdk"
+          SDKMANAGER="$(find "$HOME/.buildozer/android" -type f -name sdkmanager -print -quit)"
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "ERROR: Android SDK manager was not found."
+            exit 1
+          fi
+
+          # Read Android API and Build Tools versions.
+          API="$(awk -F '=' '$1 ~ /^[[:space:]]*android.api[[:space:]]*$/ {gsub(/[[:space:]]/,"",$2); print $2; exit}' buildozer.spec)"
+          BT="$(awk -F '=' '$1 ~ /^[[:space:]]*android.build_tools_version[[:space:]]*$/ {gsub(/[[:space:]]/,"",$2); print $2; exit}' buildozer.spec)"
+
+          API="${API:-35}"
+          BT="${BT:-${API}.0.0}"
+
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          export PATH="$SDK_ROOT/platform-tools:$SDK_ROOT/build-tools/$BT:$PATH"
+
+          # Install AIDL and required Android SDK components.
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
+
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" \
+            "platform-tools" \
+            "platforms;android-$API" \
+            "build-tools;$BT"
+
+          # Verify AIDL exists before rebuilding.
+          if [ ! -x "$SDK_ROOT/build-tools/$BT/aidl" ]; then
+            echo "ERROR: AIDL executable was not installed."
+            exit 1
+          fi
+
+          echo "AIDL found successfully."
+
+          # Final APK build.
           buildozer -v android debug
 
       - name: Upload APK
