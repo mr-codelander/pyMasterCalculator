@@ -53,36 +53,17 @@ jobs:
 
       - name: Extract project
         run: |
-          if [ ! -f MasterCalculator_V2.zip ]; then
-            echo "ERROR: MasterCalculator_V2.zip not found!"
-            exit 1
-          fi
-
           unzip -o MasterCalculator_V2.zip -d project
 
-          SPEC=$(find project/MasterCalculator_V2 \
-            -name buildozer.spec -type f | head -n 1)
+          SPEC=$(find project/MasterCalculator_V2 -name buildozer.spec -type f | head -n 1)
 
           if [ -z "$SPEC" ]; then
             echo "ERROR: buildozer.spec not found!"
             exit 1
           fi
 
-          PROJECT_DIR=$(dirname "$SPEC")
-
-          if [ ! -f "$PROJECT_DIR/requirements-build-android.txt" ]; then
-            echo "ERROR: requirements-build-android.txt not found!"
-            exit 1
-          fi
-
-          if [ ! -f "$PROJECT_DIR/main.py" ]; then
-            echo "ERROR: main.py not found!"
-            exit 1
-          fi
-
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "PROJECT_DIR=$(dirname "$SPEC")" >> "$GITHUB_ENV"
           echo "Found: $SPEC"
-          echo "Project directory: $PROJECT_DIR"
 
       - name: Bootstrap Android SDK
         continue-on-error: true
