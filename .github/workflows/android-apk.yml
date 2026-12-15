@@ -4,11 +4,6 @@ name: Build MasterCalculator V2 APK
 on:
   workflow_dispatch:
 
-name: Build MasterCalculator V2 APK
-
-on:
-  workflow_dispatch:
-
   push:
     branches:
       - main
