@@ -147,6 +147,31 @@ jobs:
           export SDKMANAGER
           expect accept_licenses.exp || true
 
+      - name: Install modern Android Command Line Tools
+        run: |
+          mkdir -p "$ANDROID_HOME/cmdline-tools/latest"
+
+          curl -fL \
+            https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip \
+            -o /tmp/android-tools.zip
+
+          echo "4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583  /tmp/android-tools.zip" \
+            | sha256sum -c -
+
+          mkdir -p /tmp/android-tools
+
+          unzip -q /tmp/android-tools.zip -d /tmp/android-tools
+
+          cp -a /tmp/android-tools/cmdline-tools/. \
+            "$ANDROID_HOME/cmdline-tools/latest/"
+
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+
+          echo "SDKMANAGER=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" >> "$GITHUB_ENV"
+
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            --version
+
       - name: Install Android SDK components
         run: |
           SDKMANAGER=$(find "$ANDROID_HOME" \
